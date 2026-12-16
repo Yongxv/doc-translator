@@ -1,8 +1,8 @@
 # doc-translator 项目交接文档
 
 > 生成时间：2026-08-14  
-> 项目路径：`c:\Users\huye\Documents\qoder\doc-translator`  
-> 用途：Word / PPT / Excel / PDF 文档批量翻译，保留原始格式，注入车灯行业行业术语库。
+> 项目路径：项目根目录  
+> 用途：Word / PPT / Excel / PDF 文档批量翻译，保留原始格式，注入行业术语库。
 
 ---
 

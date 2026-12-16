@@ -1,2 +1,100 @@
 # doc-translator
-外文文档批量翻译 Web 工具（Python + Streamlit，本地大模型 OpenAI 兼容接口，Docker 部署）
+
+批量文档翻译 Web 工具：基于 **Streamlit** 构建界面，通过 **OpenAI 兼容接口**接入本地或在线大模型，翻译 Word / PPT / Excel / PDF 时保留原始排版，支持术语库注入与双语对照输出。
+
+## 功能特性
+
+- **多格式翻译**：Word（.docx）、PPT（.pptx）、Excel（.xlsx）、PDF（.pdf），保留原有版式与图片
+- **双语对照**：可选「原文在上、译文在下」对照模式，译文以灰色区分
+- **术语库注入**：加载多语言 Excel 术语表，按批次自动匹配相关术语；停用词过滤、译后术语覆盖率校验
+- **并发批量翻译**：分段批量提交、线程池并发；进度条、耗时估算、覆盖率展示
+- **多模型源**：本地大模型（OpenAI 兼容）或在线翻译 API；支持不识别 system 角色的模型、reasoning 模型取值兼容
+- **稳健兜底**：失败批次自动拆半重试，最终单段保留原文；推理内容多层清理；提供模型连接自测
+
+## 技术栈
+
+- Python ≥ 3.10
+- Web：Streamlit；认证/下载服务 Starlette + Uvicorn
+- 文档处理：python-docx、python-pptx、openpyxl、PyMuPDF、lxml；扫描件 OCR 走 Tesseract（需系统另装引擎与语言包）
+- LLM 通信：Python 标准库 `http.client`（OpenAI 兼容，HTTP/HTTPS）
+- 配置：PyYAML；打包部署：Docker / docker-compose
+
+## 目录结构
+
+```
+doc-translator/
+├── backend/
+│   ├── config.py            # 配置加载（YAML + dataclass）
+│   ├── pipeline.py          # 翻译流水线编排
+│   ├── access_config.py     # 登录/访问配置
+│   ├── access_service.py    # 会话与鉴权服务
+│   ├── feishu_auth.py        # 飞书 OAuth 登录
+│   ├── bitable_sync.py      # 多维表同步（可选）
+│   ├── history.py           # 翻译任务历史
+│   ├── state_store.py        # 会话/状态持久化
+│   ├── feedback_store.py     # 反馈存储
+│   ├── concurrency.py        # 并发槽位控制
+│   ├── model/llm.py          # OpenAI 兼容 LLM 客户端
+│   ├── glossary/loader.py    # 术语库加载、匹配与校验
+│   ├── converter/ocr.py      # 扫描件 OCR 转换
+│   └── translator/           # 各格式翻译引擎
+│       ├── base.py           # 并发批量翻译、prompt、解析与清理
+│       ├── docx_translator.py
+│       ├── pptx_translator.py
+│       ├── xlsx_translator.py
+│       └── pdf_translator.py
+├── frontend/
+│   ├── app.py                # Streamlit 主界面
+│   └── access_ui.py          # 认证/下载界面
+├── tests/                    # 回归测试（从项目根目录运行）
+├── scripts/                  # 工具与评测脚本
+├── docs/                     # 设计文档、审查报告、部署手册
+├── deployment-guide/         # 部署指南页面
+├── .streamlit/config.toml    # Streamlit 上传/消息上限配置
+├── config.yaml               # 主配置（模型、批次、并发、术语库路径）
+├── docker-compose.yml
+├── Dockerfile
+├── requirements.txt
+└── run.py                    # 一键启动入口
+```
+
+## 快速开始
+
+```bash
+# 安装依赖
+pip install -r requirements.txt
+
+# 在项目根目录启动（Streamlit 按工作目录加载 .streamlit/config.toml）
+python run.py
+# 或：
+streamlit run frontend/app.py --server.port 8502 --server.headless true
+```
+
+启动后访问 `http://localhost:8502`。
+
+## 配置说明
+
+- `config.yaml`：模型模式（`local` / `api`）、本地/在线模型端点、批次大小、并发数、超时、术语库路径等。
+- `.env.example`：环境变量模板（登录应用凭证、公开访问地址、管理员名单等）。复制为 `.env` 后填写，**`.env` 不要提交到版本库**。
+- 本地模式需要可访问对应的 OpenAI 兼容模型端点；在线 API 在界面填写 Key，仅保存在会话内存，重启后需重新输入。
+
+> 术语库 Excel 未包含在本仓库中，可按 `config.yaml` 里的 `glossary_file` / `german_glossary_file` 路径自行准备。
+
+## 安全提示
+
+- 翻译保密文件时请使用**本地模型**；在线 API 会把文档内容发送给第三方服务。
+- 生产部署建议配置 HTTPS 与登录鉴权；明文 HTTP 仅适合受信任内网联调。
+
+## 开发与测试
+
+```bash
+# 测试配置加载
+python -c "from backend.config import load_config; print(load_config().active_llm)"
+
+# 运行测试（在项目根目录）
+python -m unittest discover -s tests -p "_test_*.py" -v
+```
+
+## 许可
+
+本仓库未声明开源许可证；代码仅作技术交流参考，如需复用请自行确认授权。
