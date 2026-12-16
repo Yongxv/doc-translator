@@ -1,0 +1,96 @@
+# ============================================================
+# 文档翻译工具 — 配置文件
+# ============================================================
+
+# 模型模式: "local" | "api"
+model_mode: "local"
+
+# 本地模型选择: "glm" (GLM-5.3-Flash) | "qwen38" (Qwen3.8-Flash-Next) | "qwen3827b" (Qwen3.8-27B)
+# 注：GLM-5.3-Flash 是推理模型，会把思考过程混入译文（歧义/专有名词内容尤为严重），
+# 且不认 enable_thinking 参数；Qwen3.8 系列严格按 [N] 协议输出干净译文。
+local_model_choice: "qwen3827b"
+
+# ==================== 本地模型配置 ====================
+# 可选模型: glm (GLM-5.3-Flash) | qwen38 (Qwen3.8-Flash-Next) | qwen3827b (Qwen3.8-27B, 推荐：质量更高、输出干净)
+local:
+  llm:
+    base_url: "http://模型服务域名:30080/v1"
+    model_name: "GLM-5.3-Flash"
+    api_key: ""
+    max_tokens: 4096
+    temperature: 0.1
+    enable_thinking: false
+
+  # 备选: Qwen3.8-Flash-Next
+  llm_qwen38:
+    base_url: "http://模型服务域名:30080/v1"
+    model_name: "Qwen3.8-Flash-Next"
+    api_key: ""
+    max_tokens: 4096
+    temperature: 0.1
+    enable_thinking: false
+
+  # 备选: Qwen3.8-27B（参数更大、翻译质量更高）
+  llm_qwen3827b:
+    base_url: "http://模型服务域名:30080/v1"
+    model_name: "qwen3.8-27b"
+    api_key: ""
+    max_tokens: 4096
+    temperature: 0.1
+    enable_thinking: false
+
+# ==================== 外部 API 配置 (备用) ====================
+api:
+  llm:
+    base_url: "https://api.openai.com/v1"
+    model_name: "gpt-4o"
+    api_key: ""
+    max_tokens: 4096
+    temperature: 0.1
+
+  # Qwen-MT-Lite (阿里云 DashScope 翻译模型)
+  qwen_mt_lite:
+    base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    model_name: "qwen-mt-lite"
+    api_key: ""
+    max_tokens: 4096
+    temperature: 0.1
+    supports_system_role: false
+
+# ==================== 翻译配置 ====================
+translation:
+  # 词汇库文件路径 (相对于项目根目录)
+  glossary_file: "data/glossary.xlsx"
+  # 德语词汇手册 (中英德三语)
+  german_glossary_file: "data/glossary_de.xlsx"
+  # 每批翻译的段落数量
+  # 生产基准（qwen3.8-27b，thinking off）：batch25 单发 5.5s，per-seg 0.22s，
+  # 优于 batch10 的 0.25s，且批次数减少 60% → 显著降低词汇库匹配与调度开销
+  batch_size: 25
+  # 单段文本最大字符数 (超过则单独处理)
+  max_segment_chars: 2000
+  # 翻译超时 (秒) — 27B 模型大批量(25段)+8并发下单批实测约 6.4s，
+  # 90s 留足长段与冷启动余量（旧值 30s 是为 Flash 模型调的，对 27B 偏紧）
+  timeout: 90
+  # 是否跳过纯数字/纯符号段落
+  skip_numeric: true
+  # 并发批次数 (同时提交多少个批次到 LLM)
+  max_workers: 8
+
+# ==================== 并发控制 ====================
+concurrency:
+  # 同时运行的翻译任务上限（达上限时禁用上传/开始并提示，不排队）
+  max_concurrent_tasks: 3
+  # 全局 LLM 请求并发上限（所有任务共享，保护内网模型服务）
+  llm_max_concurrency: 12
+  # 大文件阈值（MB）：超过则须获取大文件槽位才进入翻译
+  big_file_threshold_mb: 50
+  # 大文件同时翻译槽位（内存保护）
+  big_file_max_concurrent: 1
+
+# ==================== 输出配置 ====================
+output:
+  # 输出文件名后缀
+  suffix: "_translated"
+  # 输出目录 (空字符串=与源文件同目录)
+  output_dir: ""

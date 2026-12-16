@@ -1,0 +1,57 @@
+# ============================================================
+# 文档翻译工具 — 生产部署（单实例，Docker Compose）
+#
+# 单实例约束（重要）：
+#   - replicas 必须保持 1：8503 认证/下载服务持有 SQLite 单写者状态，
+#     启动时恢复中断任务；多实例会互相覆盖状态并破坏下载鉴权。
+#   - run.py 启动器内置单实例检查（8503/healthz 已有健康实例时拒绝启动），
+#     不要绕过 run.py 直接在容器内分别起服务。
+#
+# 环境变量（放 .env 文件，参考 .env.example；部署时取消注释并填写真实值）：
+#   TRANSLATOR_APP_ID           飞书应用 AppID，如 cli_xxxxxxxx（必填）
+#   TRANSLATOR_APP_SECRET       飞书应用 App Secret（必填，敏感，禁止提交）
+#   TRANSLATOR_ALLOWED_TENANTS  允许登录的飞书租户 tenant_key，逗号分隔（必填）
+#   TRANSLATOR_ADMIN_USER_IDS   管理员的 open_id，逗号分隔（可选，用于管理页）
+#   TRANSLATOR_UI_ORIGIN        界面公开地址，如 http://内网服务器:8502
+#   TRANSLATOR_ACCESS_ORIGIN    认证/下载服务公开地址，如 http://内网服务器:8503
+#                               （须与 UI_ORIGIN 同主机、同协议、端口不同）
+#   TRANSLATOR_SESSION_SECONDS  会话时长（秒），默认 28800（8 小时）
+#   TRANSLATOR_PRIVATE_ROOT     私有历史目录，容器内默认 /app/var/private（已挂卷，一般无需设置）
+#
+# 注意事项：
+#   - compose 传入的空字符串会被配置校验拒绝（报“环境配置含空值”），
+#     未启用的键请保持注释状态，不要留空值行。
+#   - 配置飞书登录（APP_ID/APP_SECRET/ALLOWED_TENANTS）时，两个 ORIGIN
+#     必须同时取消注释并显式配置：默认值为 https 源，未配 HTTPS 证书时
+#     会因“HTTPS 必须配置存在且可读的证书和私钥文件”拒绝启动。
+#   - 需在飞书开放平台后台登记回调地址：
+#       http://内网服务器:8503/auth/feishu/callback
+#   - 正式上线改用 HTTPS 后：删除下方 TRANSLATOR_ALLOW_INSECURE_HTTP 固定项，
+#     配置证书并将两个 ORIGIN 改为 https:// 地址（端口不变）。
+# ============================================================
+
+services:
+  doc-translator:
+    build: .
+    container_name: doc-translator
+    ports:
+      - "8502:8502"   # Streamlit 翻译界面
+      - "8503:8503"   # 认证 / 受保护下载服务
+    volumes:
+      # 翻译配置只读挂载（沿用现有模式；改配置后需重启容器）
+      - ./config.yaml:/app/config.yaml:ro
+      # 私有翻译历史（SQLite 与任务文件）持久化卷：
+      # 用户翻译历史全部保存在此卷中，删除卷即清空全部历史，请勿误删
+      - doc-translator-private:/app/var/private
+    env_file:
+      # 敏感配置（AppID/App Secret 等）放 .env，禁止提交到代码库；
+      # 首次部署请先复制 .env.example 为 .env 并填写真实值
+      - .env
+    environment:
+      # 内网 HTTP 联调期允许明文访问（默认拒绝非 HTTPS）；
+      # 正式上线改 HTTPS 后删除此固定项并配置证书
+      - TRANSLATOR_ALLOW_INSECURE_HTTP=1
+    restart: unless-stopped
+
+volumes:
+  doc-translator-private:

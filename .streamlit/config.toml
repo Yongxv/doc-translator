@@ -1,0 +1,5 @@
+# Streamlit 服务配置
+# maxUploadSize/maxMessageSize 单位均为 MB（默认 200），此处扩容到 1GB
+[server]
+maxUploadSize = 1024
+maxMessageSize = 1024

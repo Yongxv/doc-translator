@@ -1,0 +1,35 @@
+# 本地虚拟环境与 Python 缓存（平台相关且体积大，禁止进镜像）
+.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+
+# 本地运行数据与敏感配置（容器内使用 named volume 与 .env，镜像绝不包含）
+var/
+.env
+
+# IDE / 本地工具目录
+.idea/
+.trae-html-share-packages/
+_skills_build/
+
+# 测试与开发脚本（不进生产镜像；仅限项目根级，避免误伤包内 __init__.py）
+_test_*.py
+_test_*.docx
+test_ja.py
+/_*.py
+
+# 评测与对比产物、开发文档（生产镜像不需要）
+翻译结果对比/
+评测包/
+deployment-guide/
+docs/
+screenshot_*.png
+vocabulary_preview_*.png
+翻译模型评测打分模板.xlsx
+翻译评测_专家(AI).xlsx
+*.md
+
+# 说明：.streamlit/ 不排除——config.toml 的 maxMessageSize=1024 无法通过
+# run.py 命令行参数传入，容器内需要该文件使消息上限与上传上限（1GB）对齐；
+# Streamlit 优先级为命令行参数 > config.toml，两者上传上限一致无冲突。

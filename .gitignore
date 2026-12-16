@@ -1,0 +1,24 @@
+# 运行时私有数据与输出
+var/private/
+exports/
+logs/
+
+# 环境与敏感配置
+.env
+.venv/
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 历史备份归档（不纳入版本库）
+archives/
+
+# IDE / 工具配置目录
+.idea/
+.trae/
+.qoder/
+.trae-html-share-packages/
+
+# 界面截图（人工调试产物）
+screenshots/
